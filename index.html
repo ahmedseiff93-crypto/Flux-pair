@@ -110,7 +110,7 @@ textarea:focus{outline:none;border-color:#e50914}
     show('ok', 'Sent ✓  Checking the relay has it…');
     // read it back so we know for sure it is waiting for the TV
     var x = new XMLHttpRequest();
-    x.open('GET', server + '/' + topic + '/json?poll=1&since=5m', true);
+    x.open('GET', server + '/' + topic + '/json?poll=1&since=5m&_=' + Date.now(), true);
     x.onload = function () {
       var c = String(x.responseText || '').split('\n').filter(function (l) { return l.indexOf('"event":"message"') > -1; }).length;
       show('ok', c ? 'Sent ✓  The relay has it (code ' + topic.slice(-6).toUpperCase() + '). Your TV should pick it up in a few seconds — the TV must show the same code.' : 'Sent, but the relay has no message for this code. Press Send again.');
