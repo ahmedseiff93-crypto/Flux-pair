@@ -38,6 +38,8 @@
   .msg.err{display:block;background:rgba(229,9,20,.12);color:#ff8a91;border:1px solid rgba(229,9,20,.35)}
   .foot{margin-top:22px;font-size:12px;color:#6f6f7a;text-align:center}
   .hide{display:none}
+textarea{width:100%;box-sizing:border-box;background:#0d0d10;border:1px solid #2c2c33;color:#fff;border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;resize:vertical}
+textarea:focus{outline:none;border-color:#e50914}
 </style>
 </head>
 <body>
@@ -61,6 +63,7 @@
         <div class="f"><label for="user">Username</label><input id="user" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
         <div class="f"><label for="pass">Password</label><input id="pass" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
       </div>
+      <div class="f"><label for="hosts">More addresses of the same server · optional</label><textarea id="hosts" rows="4" placeholder="one per line&#10;example2.com:8080&#10;http://example3.net:80" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><div class="hint">Same username and password. Flux times them all and always uses the fastest; if one drops it moves to another.</div></div>
     </div>
     <div id="m3" class="hide">
       <div class="f"><label for="m3u">M3U link</label><input id="m3u" inputmode="url" placeholder="http://…/get.php?username=…" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
@@ -102,6 +105,7 @@
     if (mode === 'x') {
       if (!v('host') || !v('user') || !v('pass')) return show('err', 'Fill in server, username and password.');
       lines.push('server=' + v('host'), 'user=' + v('user'), 'pass=' + v('pass'));
+      var hs = (document.getElementById('hosts').value || '').split(/[\s,;]+/).filter(Boolean); if (hs.length) lines.push('backup=' + hs.join(' '));
     } else {
       if (!/^https?:\/\//i.test(v('m3u'))) return show('err', 'Paste a link that starts with http:// or https://');
       lines.push('m3u=' + v('m3u')); if (v('epg')) lines.push('epg=' + v('epg'));
