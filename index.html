@@ -145,7 +145,7 @@ textarea:focus{outline:none;border-color:#e50914}
       else if (x.status === 0) x.onerror();
       else show('err', 'Could not send (' + x.status + '). Try again.');
     };
-    var body = lines.join('\n'); how = '';
+    var body = 'flux1:' + btoa(unescape(encodeURIComponent(lines.join('\n')))); how = '';
     var BLOCKED = 'Your phone can\'t reach ntfy.sh, the relay that carries this to the TV. Something on this network is blocking it (a DNS filter like 9.9.9.9 / Quad9, an ad blocker, a VPN or Private Relay). Turn off Wi‑Fi and use mobile data, then press Send again.';
     x.onerror = function () {
       // the answer may be refused while the message still goes through: try once more without needing an answer
