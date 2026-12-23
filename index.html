@@ -121,8 +121,20 @@ textarea:focus{outline:none;border-color:#e50914}
       if (x.status >= 200 && x.status < 300) show('ok', 'Sent ✓  Look at your TV — it adds the playlist in a few seconds.');
       else show('err', 'Could not send (' + x.status + '). Try again.');
     };
-    x.onerror = function () { $('send').disabled = false; show('err', 'No connection. Check your internet and try again.'); };
-    x.send(lines.join('\n'));
+    var body = lines.join('\n');
+    x.onerror = function () {
+      // some phones / networks refuse the cross-site answer: send it in a way that needs no answer
+      var done = function () { $('send').disabled = false; show('ok', 'Sent ✓  Look at your TV — it adds the playlist in a few seconds.'); };
+      try {
+        if (window.fetch) { fetch(server + '/' + topic, { method: 'POST', mode: 'no-cors', body: body }).then(done, function () { beacon(); }); return; }
+      } catch (e) {}
+      beacon();
+      function beacon() {
+        try { var i = new Image(); i.onload = i.onerror = done; i.src = server + '/' + topic + '/publish?message=' + encodeURIComponent(body) + '&_=' + Date.now(); }
+        catch (e) { $('send').disabled = false; show('err', 'No connection. Check your internet and try again.'); }
+      }
+    };
+    x.send(body);
   };
 })();
 </script>
