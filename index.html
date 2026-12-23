@@ -106,6 +106,18 @@ textarea:focus{outline:none;border-color:#e50914}
       msg.className = 'msg';
     };
   });
+  function sentOk() {
+    show('ok', 'Sent ✓  Checking the relay has it…');
+    // read it back so we know for sure it is waiting for the TV
+    var x = new XMLHttpRequest();
+    x.open('GET', server + '/' + topic + '/json?poll=1&since=5m', true);
+    x.onload = function () {
+      var c = String(x.responseText || '').split('\n').filter(function (l) { return l.indexOf('"event":"message"') > -1; }).length;
+      show('ok', c ? 'Sent ✓  The relay has it (code ' + topic.slice(-6).toUpperCase() + '). Your TV should pick it up in a few seconds — the TV must show the same code.' : 'Sent, but the relay has no message for this code. Press Send again.');
+    };
+    x.onerror = function () { show('ok', 'Sent ✓  Look at your TV — it should pick it up in a few seconds.'); };
+    x.send();
+  }
   function show(cls, text) { msg.className = 'msg ' + cls; msg.textContent = text; }
   function v(id) { return $(id).value.trim(); }
   $('form').onsubmit = function (e) {
@@ -127,7 +139,7 @@ textarea:focus{outline:none;border-color:#e50914}
     x.open('POST', server + '/' + topic, true);
     x.onload = function () {
       $('send').disabled = false;
-      if (x.status >= 200 && x.status < 300) show('ok', 'Sent ✓  Look at your TV — it adds the playlist in a few seconds.');
+      if (x.status >= 200 && x.status < 300) sentOk();
       else show('err', 'Could not send (' + x.status + '). Try again.');
     };
     var body = lines.join('\n');
@@ -137,7 +149,7 @@ textarea:focus{outline:none;border-color:#e50914}
       var fail = function () { $('send').disabled = false; show('err', BLOCKED); };
       if (!window.fetch) return fail();
       fetch(server + '/' + topic, { method: 'POST', mode: 'no-cors', body: body }).then(function () {
-        $('send').disabled = false; show('ok', 'Sent ✓  Look at your TV — it adds the playlist in a few seconds.');
+        $('send').disabled = false; sentOk();
       }, fail);
     };
     x.send(body);
