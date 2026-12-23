@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0c">
+<title>Flux Player · Add playlist</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:#0a0a0c;color:#fff;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:480px;margin:0 auto;padding:28px 20px 40px}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .brand svg{width:44px;height:44px;filter:drop-shadow(0 6px 16px rgba(229,9,20,.45))}
+  .brand b{font-size:20px;letter-spacing:-.2px}
+  .brand span{display:block;font-size:13px;color:#9a9aa4;font-weight:500}
+  h1{font-size:28px;line-height:1.15;margin:0 0 6px;letter-spacing:-.5px}
+  p.sub{margin:0 0 22px;color:#b5b5bf}
+  .tabs{display:flex;background:#17171c;border-radius:12px;padding:4px;margin-bottom:18px}
+  .tabs button{flex:1;height:44px;border:0;border-radius:9px;background:none;color:#b5b5bf;font:600 15px inherit;font-family:inherit;cursor:pointer}
+  .tabs button.on{background:#fff;color:#000}
+  .card{background:#141418;border:1px solid #23232a;border-radius:16px;padding:18px}
+  label{display:block;font-size:13px;font-weight:600;color:#a9a9b3;margin:0 0 6px}
+  .f{margin-bottom:14px}
+  input{width:100%;height:50px;padding:0 14px;border-radius:10px;border:1px solid #2c2c34;background:#0c0c0f;color:#fff;font:16px inherit;font-family:inherit;outline:none}
+  input:focus{border-color:#e50914;box-shadow:0 0 0 3px rgba(229,9,20,.25)}
+  .hint{font-size:12.5px;color:#7f7f8a;margin-top:6px}
+  .row2{display:flex;gap:10px}.row2 .f{flex:1}
+  details{margin-top:14px;border-top:1px solid #23232a;padding-top:12px}
+  summary{cursor:pointer;color:#c9c9d1;font-weight:600;font-size:14px;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary:before{content:"+ ";color:#e50914}
+  details[open] summary:before{content:"– "}
+  details .f:first-of-type{margin-top:12px}
+  .send{width:100%;height:54px;margin-top:18px;border:0;border-radius:12px;background:#e50914;color:#fff;font:700 17px inherit;font-family:inherit;cursor:pointer;box-shadow:0 10px 26px rgba(229,9,20,.35)}
+  .send:disabled{opacity:.55}
+  .msg{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:14.5px;display:none}
+  .msg.ok{display:block;background:rgba(70,211,105,.12);color:#7ee29a;border:1px solid rgba(70,211,105,.3)}
+  .msg.err{display:block;background:rgba(229,9,20,.12);color:#ff8a91;border:1px solid rgba(229,9,20,.35)}
+  .foot{margin-top:22px;font-size:12px;color:#6f6f7a;text-align:center}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <svg viewBox="120 96 300 300" aria-hidden="true"><path d="M116 150Q116 122 141 136L284 220Q308 236 284 252L141 336Q116 350 116 322Z" fill="#e50914" opacity=".3"/><path d="M176 140Q176 108 204 124L380 226Q408 242 380 258L204 360Q176 376 176 344Z" fill="#e50914"/><path d="M176 268C232 236 290 310 404 246L404 400 176 400Z" fill="#9b0710" opacity=".9"/></svg>
+    <div><b>Flux Player</b><span>Send to your TV</span></div>
+  </div>
+  <h1>Add your playlist</h1>
+  <p class="sub">Fill this in and press Send. Your TV adds it in a few seconds.</p>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="on" data-t="x" role="tab">Xtream Codes</button>
+    <button type="button" data-t="m" role="tab">M3U link</button>
+  </div>
+
+  <form class="card" id="form" autocomplete="off">
+    <div id="xt">
+      <div class="f"><label for="host">Server</label><input id="host" inputmode="url" placeholder="example.com:8080" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="hint">With or without http:// and the port</div></div>
+      <div class="row2">
+        <div class="f"><label for="user">Username</label><input id="user" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+        <div class="f"><label for="pass">Password</label><input id="pass" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      </div>
+    </div>
+    <div id="m3" class="hide">
+      <div class="f"><label for="m3u">M3U link</label><input id="m3u" inputmode="url" placeholder="http://…/get.php?username=…" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="f"><label for="epg">TV guide (XMLTV) link · optional</label><input id="epg" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    </div>
+    <div class="f"><label for="name">Name · optional</label><input id="name" placeholder="My IPTV"></div>
+
+    <details>
+      <summary>Extras · subtitles, proxy</summary>
+      <div class="f"><label for="os">OpenSubtitles API key</label><input id="os" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="f"><label for="proxy">Flux proxy address</label><input id="proxy" inputmode="url" placeholder="http://192.168.1.20:8090" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    </details>
+
+    <button class="send" id="send" type="submit">Send to TV</button>
+    <div class="msg" id="msg" role="status"></div>
+  </form>
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+(function () {
+  var q = {}; location.search.slice(1).split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); });
+  var topic = (q.t || '').replace(/[^a-zA-Z0-9_-]/g, ''), server = (q.s || 'https://ntfy.sh').replace(/\/+$/, '');
+  var mode = 'x', $ = function (id) { return document.getElementById(id); }, msg = $('msg');
+  $('foot').textContent = topic ? 'Pairing code ' + topic.slice(-6).toUpperCase() + ' · sent through ntfy relay' : '';
+  if (!topic) { show('err', 'Open this page by scanning the QR code on your TV.'); $('send').disabled = true; }
+  [].forEach.call(document.querySelectorAll('.tabs button'), function (b) {
+    b.onclick = function () {
+      mode = b.getAttribute('data-t');
+      [].forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.classList.toggle('on', x === b); });
+      $('xt').classList.toggle('hide', mode !== 'x'); $('m3').classList.toggle('hide', mode !== 'm');
+      msg.className = 'msg';
+    };
+  });
+  function show(cls, text) { msg.className = 'msg ' + cls; msg.textContent = text; }
+  function v(id) { return $(id).value.trim(); }
+  $('form').onsubmit = function (e) {
+    e.preventDefault();
+    var lines = [];
+    if (mode === 'x') {
+      if (!v('host') || !v('user') || !v('pass')) return show('err', 'Fill in server, username and password.');
+      lines.push('server=' + v('host'), 'user=' + v('user'), 'pass=' + v('pass'));
+    } else {
+      if (!/^https?:\/\//i.test(v('m3u'))) return show('err', 'Paste a link that starts with http:// or https://');
+      lines.push('m3u=' + v('m3u')); if (v('epg')) lines.push('epg=' + v('epg'));
+    }
+    if (v('name')) lines.push('name=' + v('name'));
+    if (v('os')) lines.push('os=' + v('os'));
+    if (v('proxy')) lines.push('proxy=' + v('proxy'));
+    $('send').disabled = true; show('ok', 'Sending…');
+    var x = new XMLHttpRequest();
+    x.open('POST', server + '/' + topic, true);
+    x.onload = function () {
+      $('send').disabled = false;
+      if (x.status >= 200 && x.status < 300) show('ok', 'Sent ✓  Look at your TV — it adds the playlist in a few seconds.');
+      else show('err', 'Could not send (' + x.status + '). Try again.');
+    };
+    x.onerror = function () { $('send').disabled = false; show('err', 'No connection. Check your internet and try again.'); };
+    x.send(lines.join('\n'));
+  };
+})();
+</script>
+</body>
+</html>
