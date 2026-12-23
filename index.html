@@ -88,6 +88,15 @@ textarea:focus{outline:none;border-color:#e50914}
   var topic = (q.t || '').replace(/[^a-zA-Z0-9_-]/g, ''), server = (q.s || 'https://ntfy.sh').replace(/\/+$/, '');
   var mode = 'x', $ = function (id) { return document.getElementById(id); }, msg = $('msg');
   $('foot').textContent = topic ? 'Pairing code ' + topic.slice(-6).toUpperCase() + ' · sent through ntfy relay' : '';
+  if (topic && window.fetch) {
+    // tell the user straight away if the relay is blocked on this network
+    fetch(server + '/v1/health', { cache: 'no-store' }).then(function (r) { return r.ok; }, function () {
+      return fetch(server + '/v1/health', { mode: 'no-cors', cache: 'no-store' }).then(function () { return true; }, function () { return false; });
+    }).then(function (ok) {
+      $('foot').textContent = 'Pairing code ' + topic.slice(-6).toUpperCase() + (ok ? ' · relay connected ✓' : ' · relay blocked on this network ✗');
+      if (!ok) show('err', 'This network blocks ntfy.sh, the relay that carries your details to the TV (often a DNS filter like 9.9.9.9 / Quad9, an ad blocker or a VPN). Switch the phone to mobile data before pressing Send.');
+    });
+  }
   if (!topic) { show('err', 'Open this page by scanning the QR code on your TV.'); $('send').disabled = true; }
   [].forEach.call(document.querySelectorAll('.tabs button'), function (b) {
     b.onclick = function () {
@@ -122,17 +131,14 @@ textarea:focus{outline:none;border-color:#e50914}
       else show('err', 'Could not send (' + x.status + '). Try again.');
     };
     var body = lines.join('\n');
+    var BLOCKED = 'Your phone can\'t reach ntfy.sh, the relay that carries this to the TV. Something on this network is blocking it (a DNS filter like 9.9.9.9 / Quad9, an ad blocker, a VPN or Private Relay). Turn off Wi‑Fi and use mobile data, then press Send again.';
     x.onerror = function () {
-      // some phones / networks refuse the cross-site answer: send it in a way that needs no answer
-      var done = function () { $('send').disabled = false; show('ok', 'Sent ✓  Look at your TV — it adds the playlist in a few seconds.'); };
-      try {
-        if (window.fetch) { fetch(server + '/' + topic, { method: 'POST', mode: 'no-cors', body: body }).then(done, function () { beacon(); }); return; }
-      } catch (e) {}
-      beacon();
-      function beacon() {
-        try { var i = new Image(); i.onload = i.onerror = done; i.src = server + '/' + topic + '/publish?message=' + encodeURIComponent(body) + '&_=' + Date.now(); }
-        catch (e) { $('send').disabled = false; show('err', 'No connection. Check your internet and try again.'); }
-      }
+      // the answer may be refused while the message still goes through: try once more without needing an answer
+      var fail = function () { $('send').disabled = false; show('err', BLOCKED); };
+      if (!window.fetch) return fail();
+      fetch(server + '/' + topic, { method: 'POST', mode: 'no-cors', body: body }).then(function () {
+        $('send').disabled = false; show('ok', 'Sent ✓  Look at your TV — it adds the playlist in a few seconds.');
+      }, fail);
     };
     x.send(body);
   };
