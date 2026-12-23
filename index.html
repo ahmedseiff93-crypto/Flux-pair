@@ -79,6 +79,8 @@ textarea:focus{outline:none;border-color:#e50914}
 
     <button class="send" id="send" type="submit">Send to TV</button>
     <div class="msg" id="msg" role="status"></div>
+    <button class="send" id="viantfy" type="button" style="display:none;background:#2a2a30;margin-top:12px">Copy &amp; open ntfy page</button>
+    <p id="viahelp" style="display:none;color:#9a9aa3;font-size:14px;line-height:1.5;margin-top:8px">On the ntfy page: tap the message box at the bottom, <b>Paste</b>, then tap <b>Send</b>. Your TV picks it up in a few seconds.</p>
   </form>
   <div class="foot" id="foot"></div>
 </div>
@@ -93,7 +95,7 @@ textarea:focus{outline:none;border-color:#e50914}
     fetch(server + '/v1/health', { cache: 'no-store' }).then(function (r) { return r.ok; }, function () {
       return fetch(server + '/v1/health', { mode: 'no-cors', cache: 'no-store' }).then(function () { return true; }, function () { return false; });
     }).then(function (ok) {
-      $('foot').textContent = 'v4 · Pairing code ' + topic.slice(-6).toUpperCase() + (ok ? ' · relay connected ✓' : ' · relay blocked on this network ✗');
+      $('foot').textContent = 'v5 · Pairing code ' + topic.slice(-6).toUpperCase() + (ok ? ' · relay connected ✓' : ' · relay blocked on this network ✗');
       if (!ok) show('err', 'This network blocks ntfy.sh, the relay that carries your details to the TV (often a DNS filter like 9.9.9.9 / Quad9, an ad blocker or a VPN). Switch the phone to mobile data before pressing Send.');
     });
   }
@@ -106,7 +108,8 @@ textarea:focus{outline:none;border-color:#e50914}
       msg.className = 'msg';
     };
   });
-  var how = '';
+  var how = '', lastBody = '';
+  function planB() { $('viantfy').style.display = 'block'; $('viahelp').style.display = 'block'; }
   function sentOk() {
     show('ok', 'Sent ✓  Checking the relay has it…');
     // read it back so we know for sure it is waiting for the TV
@@ -114,7 +117,7 @@ textarea:focus{outline:none;border-color:#e50914}
     x.open('GET', server + '/' + topic + '/json?poll=1&since=5m&_=' + Date.now(), true);
     x.onload = function () {
       var c = String(x.responseText || '').split('\n').filter(function (l) { return l.indexOf('"event":"message"') > -1; }).length;
-      show('ok', c ? 'Sent ✓  The relay has it (code ' + topic.slice(-6).toUpperCase() + '). Your TV should pick it up in a few seconds — the TV must show the same code.' : (how === 'img' ? 'The relay refused every way of sending from this phone. Tell Claude: "v4 img 0".' : 'Sent, but the relay has no message for this code. Press Send again.')) ;
+      show('ok', c ? 'Sent ✓  The relay has it (code ' + topic.slice(-6).toUpperCase() + '). Your TV should pick it up in a few seconds — the TV must show the same code.' : (how === 'img' ? (planB(), 'ntfy won\'t take it from this page. Use the button below: it copies your details and opens ntfy\'s own page, which it does accept.') : 'Sent, but the relay has no message for this code. Press Send again.')) ;
       $('foot').textContent += '  ·  ' + how + '  ·  read-back ' + x.status + ', ' + String(x.responseText || '').split('\n').filter(Boolean).length + ' lines';
     };
     x.onerror = function () { show('ok', 'Sent ✓  Look at your TV — it should pick it up in a few seconds. [' + how + ' · read-back blocked]'); };
@@ -145,7 +148,7 @@ textarea:focus{outline:none;border-color:#e50914}
       else if (x.status === 0) x.onerror();
       else show('err', 'Could not send (' + x.status + '). Try again.');
     };
-    var body = 'flux1:' + btoa(unescape(encodeURIComponent(lines.join('\n')))); how = '';
+    var body = lastBody = 'flux1:' + btoa(unescape(encodeURIComponent(lines.join('\n')))); how = '';
     var BLOCKED = 'Your phone can\'t reach ntfy.sh, the relay that carries this to the TV. Something on this network is blocking it (a DNS filter like 9.9.9.9 / Quad9, an ad blocker, a VPN or Private Relay). Turn off Wi‑Fi and use mobile data, then press Send again.';
     x.onerror = function () {
       // this phone/network won't let a POST reach the relay: publish with a plain GET instead (reads already work)
@@ -166,6 +169,21 @@ textarea:focus{outline:none;border-color:#e50914}
       g.send();
     };
     x.send(body);
+  };
+  $('viantfy').onclick = function () {
+    var go = function () { location.href = server + '/' + topic; };
+    var copied = function () { show('ok', 'Copied ✓  Opening ntfy… paste it in the message box and tap Send.'); setTimeout(go, 700); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(lastBody).then(copied, function () { legacy(); }); return; }
+    } catch (e) {}
+    legacy();
+    function legacy() {
+      var t = document.createElement('textarea'); t.value = lastBody; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); t.setSelectionRange(0, lastBody.length);
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(t);
+      if (ok) copied(); else { show('err', 'Copy failed. Long-press to copy this, then open ntfy: ' + lastBody); setTimeout(go, 4000); }
+    }
   };
 })();
 </script>
