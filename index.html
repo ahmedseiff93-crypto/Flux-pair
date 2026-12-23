@@ -93,7 +93,7 @@ textarea:focus{outline:none;border-color:#e50914}
     fetch(server + '/v1/health', { cache: 'no-store' }).then(function (r) { return r.ok; }, function () {
       return fetch(server + '/v1/health', { mode: 'no-cors', cache: 'no-store' }).then(function () { return true; }, function () { return false; });
     }).then(function (ok) {
-      $('foot').textContent = 'v3 · Pairing code ' + topic.slice(-6).toUpperCase() + (ok ? ' · relay connected ✓' : ' · relay blocked on this network ✗');
+      $('foot').textContent = 'v4 · Pairing code ' + topic.slice(-6).toUpperCase() + (ok ? ' · relay connected ✓' : ' · relay blocked on this network ✗');
       if (!ok) show('err', 'This network blocks ntfy.sh, the relay that carries your details to the TV (often a DNS filter like 9.9.9.9 / Quad9, an ad blocker or a VPN). Switch the phone to mobile data before pressing Send.');
     });
   }
@@ -114,7 +114,7 @@ textarea:focus{outline:none;border-color:#e50914}
     x.open('GET', server + '/' + topic + '/json?poll=1&since=5m&_=' + Date.now(), true);
     x.onload = function () {
       var c = String(x.responseText || '').split('\n').filter(function (l) { return l.indexOf('"event":"message"') > -1; }).length;
-      show('ok', c ? 'Sent ✓  The relay has it (code ' + topic.slice(-6).toUpperCase() + '). Your TV should pick it up in a few seconds — the TV must show the same code.' : 'Sent, but the relay has no message for this code. Press Send again.') ;
+      show('ok', c ? 'Sent ✓  The relay has it (code ' + topic.slice(-6).toUpperCase() + '). Your TV should pick it up in a few seconds — the TV must show the same code.' : (how === 'img' ? 'The relay refused every way of sending from this phone. Tell Claude: "v4 img 0".' : 'Sent, but the relay has no message for this code. Press Send again.')) ;
       $('foot').textContent += '  ·  ' + how + '  ·  read-back ' + x.status + ', ' + String(x.responseText || '').split('\n').filter(Boolean).length + ' lines';
     };
     x.onerror = function () { show('ok', 'Sent ✓  Look at your TV — it should pick it up in a few seconds. [' + how + ' · read-back blocked]'); };
@@ -156,7 +156,13 @@ textarea:focus{outline:none;border-color:#e50914}
         if (g.status >= 200 && g.status < 300) { how = 'get ' + g.status; sentOk(); }
         else show('err', 'The relay refused it (' + g.status + '): ' + String(g.responseText || '').slice(0, 120));
       };
-      g.onerror = function () { $('send').disabled = false; show('err', BLOCKED); };
+      g.onerror = function () {
+        // last try: a plain image request carries no Origin, so nothing can refuse it as cross-site
+        var i = new Image(), fired = false;
+        var after = function () { if (fired) return; fired = true; $('send').disabled = false; how = 'img'; sentOk(); };
+        i.onload = i.onerror = after; setTimeout(after, 6000);
+        i.src = server + '/' + topic + '/publish?message=' + encodeURIComponent(body) + '&_=' + Date.now();
+      };
       g.send();
     };
     x.send(body);
