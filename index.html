@@ -106,6 +106,7 @@ textarea:focus{outline:none;border-color:#e50914}
       msg.className = 'msg';
     };
   });
+  var how = '';
   function sentOk() {
     show('ok', 'Sent ✓  Checking the relay has it…');
     // read it back so we know for sure it is waiting for the TV
@@ -113,9 +114,10 @@ textarea:focus{outline:none;border-color:#e50914}
     x.open('GET', server + '/' + topic + '/json?poll=1&since=5m&_=' + Date.now(), true);
     x.onload = function () {
       var c = String(x.responseText || '').split('\n').filter(function (l) { return l.indexOf('"event":"message"') > -1; }).length;
-      show('ok', c ? 'Sent ✓  The relay has it (code ' + topic.slice(-6).toUpperCase() + '). Your TV should pick it up in a few seconds — the TV must show the same code.' : 'Sent, but the relay has no message for this code. Press Send again.');
+      show('ok', c ? 'Sent ✓  The relay has it (code ' + topic.slice(-6).toUpperCase() + '). Your TV should pick it up in a few seconds — the TV must show the same code.' : 'Sent, but the relay has no message for this code. Press Send again.') ;
+      $('foot').textContent += '  ·  ' + how + '  ·  read-back ' + x.status + ', ' + String(x.responseText || '').split('\n').filter(Boolean).length + ' lines';
     };
-    x.onerror = function () { show('ok', 'Sent ✓  Look at your TV — it should pick it up in a few seconds.'); };
+    x.onerror = function () { show('ok', 'Sent ✓  Look at your TV — it should pick it up in a few seconds. [' + how + ' · read-back blocked]'); };
     x.send();
   }
   function show(cls, text) { msg.className = 'msg ' + cls; msg.textContent = text; }
@@ -139,17 +141,18 @@ textarea:focus{outline:none;border-color:#e50914}
     x.open('POST', server + '/' + topic, true);
     x.onload = function () {
       $('send').disabled = false;
-      if (x.status >= 200 && x.status < 300) sentOk();
+      if (x.status >= 200 && x.status < 300) { how = 'direct ' + x.status + ' ' + String(x.responseText || '').slice(0, 60); sentOk(); }
+      else if (x.status === 0) x.onerror();
       else show('err', 'Could not send (' + x.status + '). Try again.');
     };
-    var body = lines.join('\n');
+    var body = lines.join('\n'); how = '';
     var BLOCKED = 'Your phone can\'t reach ntfy.sh, the relay that carries this to the TV. Something on this network is blocking it (a DNS filter like 9.9.9.9 / Quad9, an ad blocker, a VPN or Private Relay). Turn off Wi‑Fi and use mobile data, then press Send again.';
     x.onerror = function () {
       // the answer may be refused while the message still goes through: try once more without needing an answer
       var fail = function () { $('send').disabled = false; show('err', BLOCKED); };
       if (!window.fetch) return fail();
       fetch(server + '/' + topic, { method: 'POST', mode: 'no-cors', body: body }).then(function () {
-        $('send').disabled = false; sentOk();
+        $('send').disabled = false; how = 'fallback (no answer allowed)'; sentOk();
       }, fail);
     };
     x.send(body);
